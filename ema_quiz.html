@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enterprise Mobile App Dev — Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c14;
+    --surface: #111521;
+    --card: #161c2e;
+    --border: #1e2a45;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #e8eaf2;
+    --muted: #7c8aad;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 56px 24px 40px;
+  }
+  .course-tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(79,142,247,0.35);
+    padding: 5px 14px;
+    border-radius: 99px;
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #e8eaf2 30%, #4f8ef7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 500px;
+    margin: 0 auto 32px;
+    line-height: 1.7;
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .stat-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 8px 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .stat-chip strong { color: var(--text); }
+
+  /* ── FILTER TABS ── */
+  .filter-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 0 24px 40px;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 18px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* ── QUIZ GRID ── */
+  .quiz-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
+    gap: 16px;
+    padding: 0 24px 80px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* ── QUESTION CARD ── */
+  .qcard {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .qcard::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .qcard:hover { border-color: rgba(79,142,247,0.4); transform: translateY(-1px); }
+  .qcard:hover::before { opacity: 1; }
+
+  .qcard.answered-correct { border-color: rgba(34,197,94,0.5); }
+  .qcard.answered-correct::before { opacity: 1; background: var(--green); }
+  .qcard.answered-wrong { border-color: rgba(239,68,68,0.5); }
+  .qcard.answered-wrong::before { opacity: 1; background: var(--red); }
+
+  .qcard-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .q-num {
+    flex-shrink: 0;
+    width: 30px; height: 30px;
+    background: var(--border);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .q-meta { flex: 1; }
+  .q-type-badge {
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .badge-mcq { background: rgba(79,142,247,0.15); color: #4f8ef7; border: 1px solid rgba(79,142,247,0.3); }
+  .badge-tf  { background: rgba(124,92,252,0.15); color: #a78bfa; border: 1px solid rgba(124,92,252,0.3); }
+  .badge-scenario { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+
+  .q-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  /* ── OPTIONS ── */
+  .options { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+
+  .opt-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 16px;
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.5;
+  }
+  .opt-btn:hover:not(:disabled) {
+    border-color: rgba(79,142,247,0.5);
+    color: var(--text);
+    background: rgba(79,142,247,0.07);
+  }
+  .opt-btn .opt-letter {
+    flex-shrink: 0;
+    width: 22px; height: 22px;
+    background: var(--border);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .opt-btn:hover:not(:disabled) .opt-letter { background: rgba(79,142,247,0.2); color: var(--accent); }
+
+  .opt-btn.correct {
+    border-color: var(--green);
+    background: rgba(34,197,94,0.08);
+    color: #4ade80;
+  }
+  .opt-btn.correct .opt-letter { background: rgba(34,197,94,0.2); color: var(--green); }
+
+  .opt-btn.wrong {
+    border-color: var(--red);
+    background: rgba(239,68,68,0.08);
+    color: #f87171;
+  }
+  .opt-btn.wrong .opt-letter { background: rgba(239,68,68,0.2); color: var(--red); }
+
+  .opt-btn:disabled { cursor: default; }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #4ade80; }
+  .feedback.wrong   { background: rgba(239,68,68,0.1);  border: 1px solid rgba(239,68,68,0.3);  color: #f87171; }
+
+  /* ── SCOREBOARD ── */
+  #scoreboard {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    z-index: 100;
+    min-width: 180px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  #scoreboard h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .score-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
+  .score-row span:first-child { color: var(--muted); }
+  .score-row .val { font-weight: 500; }
+  .score-row .val.g { color: var(--green); }
+  .score-row .val.r { color: var(--red); }
+  .score-row .val.b { color: var(--accent); }
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* ── RESET BTN ── */
+  .reset-btn {
+    display: block;
+    margin: 0 auto 40px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 24px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .reset-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* hidden */
+  .hidden { display: none !important; }
+
+  /* scroll reveal */
+  .qcard { opacity: 0; transform: translateY(16px); animation: slideUp 0.4s forwards; }
+  @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<header>
+  <div class="course-tag">Dr. Sherif Zahran · Cairo University</div>
+  <h1>Enterprise Mobile<br>Application Development</h1>
+  <p>100 questions covering EMA concepts, architectures, Android fundamentals, best practices, and challenges.</p>
+  <div class="stats-bar">
+    <div class="stat-chip"><strong>100</strong> Questions</div>
+    <div class="stat-chip"><strong>60</strong> MCQ</div>
+    <div class="stat-chip"><strong>20</strong> True / False</div>
+    <div class="stat-chip"><strong>20</strong> Scenario</div>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="filterQ('all',this)">All</button>
+  <button class="filter-btn" onclick="filterQ('mcq',this)">MCQ</button>
+  <button class="filter-btn" onclick="filterQ('tf',this)">True / False</button>
+  <button class="filter-btn" onclick="filterQ('scenario',this)">Scenario</button>
+</div>
+
+<button class="reset-btn" onclick="resetAll()">↺ Reset All Answers</button>
+
+<div class="quiz-grid" id="quizGrid"></div>
+
+<div id="scoreboard">
+  <h4>Score</h4>
+  <div class="score-row"><span>Correct</span><span class="val g" id="scCorrect">0</span></div>
+  <div class="score-row"><span>Wrong</span><span class="val r" id="scWrong">0</span></div>
+  <div class="score-row"><span>Answered</span><span class="val b" id="scAnswered">0 / 100</span></div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+</div>
+
+<script>
+const questions = [
+  // ── MCQ (60) ──
+  {id:1,type:'mcq',topic:'Intro',
+   q:'What does EMA stand for in enterprise software context?',
+   opts:['A. Enterprise Mobile Application','B. Enhanced Mobile Architecture','C. Enterprise Management API','D. Extended Mobile Access'],
+   ans:0, exp:'EMA = Enterprise Mobile Application — software that runs on mobile devices to improve enterprise workflows.'},
+  {id:2,type:'mcq',topic:'Intro',
+   q:'Which characteristic is NOT typically associated with enterprise applications?',
+   opts:['A. Complex','B. Scalable','C. Single-user','D. Mission-critical'],
+   ans:2, exp:'Enterprise applications are complex, scalable, component-based, distributed and mission-critical — they are NOT single-user.'},
+  {id:3,type:'mcq',topic:'Intro',
+   q:'Enterprise applications are developed using which approach?',
+   opts:['A. Consumer architecture','B. Enterprise architecture','C. Monolithic architecture only','D. Peer-to-peer architecture'],
+   ans:1, exp:'The slides state: "EAs are developed using enterprise architecture."'},
+  {id:4,type:'mcq',topic:'Intro',
+   q:'What is the primary purpose of EA (Enterprise Application) software?',
+   opts:['A. Entertainment and gaming','B. Social media management','C. Enhancing efficiency and productivity through business-level support','D. Personal finance tracking'],
+   ans:2, exp:'EA software "ultimately enhances efficiency and productivity through business level support functionality."'},
+  {id:5,type:'mcq',topic:'EMA',
+   q:'EMAs are enterprise software that run on mobile devices. What is their main benefit?',
+   opts:['A. Replacing desktop computers entirely','B. Improving interactions between employees and business partners while increasing productivity','C. Storing data locally only','D. Providing entertainment to employees'],
+   ans:1, exp:'EMAs "improve the interactions between employees and business partners while improving productivity."'},
+  {id:6,type:'mcq',topic:'Taxonomy',
+   q:'In the EMA taxonomy pyramid, which layer is at the BOTTOM (foundational)?',
+   opts:['A. M-collaboration','B. M-transaction','C. M-broadcast','D. M-information'],
+   ans:2, exp:'The pyramid base is M-broadcast, which "facilitates large-scale information broadcast to mobile gadgets, such as advertisements and promotions."'},
+  {id:7,type:'mcq',topic:'Taxonomy',
+   q:'Which EMA taxonomy level facilitates e-transactions, CRM, and sales/marketing?',
+   opts:['A. M-broadcast','B. M-information','C. M-operation','D. M-collaboration'],
+   ans:2, exp:'M-operation "facilitates e-transactions, customer relationship management, and sales and marketing."'},
+  {id:8,type:'mcq',topic:'Taxonomy',
+   q:'M-collaboration in the EMA taxonomy supports:',
+   opts:['A. Large-scale advertising broadcasts','B. Collaboration within and outside the enterprise','C. Only internal inventory management','D. Basic information retrieval'],
+   ans:1, exp:'M-collaboration "supports collaboration within and outside the enterprise."'},
+  {id:9,type:'mcq',topic:'Framework',
+   q:'Which layer of the Enterprise Mobile Applications Development Framework handles TCP/Internet Protocol and cellular communication?',
+   opts:['A. Presentation','B. Application','C. Information','D. Communications'],
+   ans:3, exp:'The Communications layer handles TCP/Internet Protocol, mobile Internet, cellular GSM/WCDMA (3G).'},
+  {id:10,type:'mcq',topic:'Framework',
+   q:'Service frameworks like iMode and Wireless Application Protocol belong to which EMA framework layer?',
+   opts:['A. Presentation','B. Middleware and binding','C. Information','D. Communications'],
+   ans:1, exp:'The Middleware and binding layer includes "service frameworks (iMode, Wireless Application Protocol)."'},
+  {id:11,type:'mcq',topic:'AppTypes',
+   q:'A mobile application is written source code designed to operate on which platforms?',
+   opts:['A. Only Windows Phone','B. Mobile OS platforms such as Android and iOS','C. Desktop OS only','D. Web browsers only'],
+   ans:1, exp:'Mobile apps are "designed for smartphones to operate on Mobile OS platforms (e.g. Android, iOS)."'},
+  {id:12,type:'mcq',topic:'AppTypes',
+   q:'What is the primary characteristic of a Native Application?',
+   opts:['A. Runs in any web browser','B. Developed specifically for a particular platform or device','C. Uses HTML5 and JavaScript exclusively','D. Cannot access device hardware'],
+   ans:1, exp:'Native apps are "developed specifically for a particular platform or device."'},
+  {id:13,type:'mcq',topic:'AppTypes',
+   q:'Which statement about native apps is CORRECT?',
+   opts:['A. They cannot access device hardware','B. They are always cross-platform','C. They are compiled to machine code and executed by the platform directly','D. They require no programming skills'],
+   ans:2, exp:'"A native app is compiled to the machine code and executed by the platform directly."'},
+  {id:14,type:'mcq',topic:'AppTypes',
+   q:'In the Abstract Mobile Architecture, which app type uses HTML, CSS3, JavaScript, and an App Framework WITHOUT a Device API layer?',
+   opts:['A. Hybrid App','B. Native App','C. HTML5 App','D. Cross-platform App'],
+   ans:2, exp:'HTML5 apps consist of HTML, CSS3, JavaScript, and App Framework only — no Device API layer.'},
+  {id:15,type:'mcq',topic:'AppTypes',
+   q:'Which app type in the Abstract Mobile Architecture includes both HTML/JS layers AND Plugins?',
+   opts:['A. Native App','B. HTML5 App','C. Hybrid App','D. Web App'],
+   ans:2, exp:'Hybrid Apps include HTML, CSS3, JavaScript, App Framework, Device API, AND Plugins.'},
+  {id:16,type:'mcq',topic:'DevProcess',
+   q:'What is STEP 1 in the Enterprise Mobile Application Development Process?',
+   opts:['A. Select a Platform','B. Draft Your Ideas','C. Get a Prototype Designed','D. Hire a Dedicated Team'],
+   ans:1, exp:'Step 01 is "Draft Your Ideas" according to the development process diagram.'},
+  {id:17,type:'mcq',topic:'DevProcess',
+   q:'In the 5-step EMA development process, which step comes AFTER hiring a dedicated team?',
+   opts:['A. Select a Platform','B. Draft Your Ideas','C. Get a Prototype Designed','D. Test and Deploy'],
+   ans:3, exp:'Step 04 = Hire a Dedicated Team → Step 05 = Test and Deploy.'},
+  {id:18,type:'mcq',topic:'Languages',
+   q:'Which programming language is ranked #1 in the Top 25 Programming Languages for Mobile Development?',
+   opts:['A. Swift','B. JavaScript','C. Python','D. Java'],
+   ans:2, exp:'Python is ranked #1, followed by Swift (#2) and JavaScript (#3).'},
+  {id:19,type:'mcq',topic:'Languages',
+   q:'According to the slide on Popular Mobile Programming Languages in Egypt, which language is used for Android development (J2ME)?',
+   opts:['A. Swift','B. Kotlin','C. JAVA','D. Dart'],
+   ans:2, exp:'"JAVA for Android (J2ME)" is listed as a popular language in Egypt.'},
+  {id:20,type:'mcq',topic:'Languages',
+   q:'Which cross-platform framework uses Dart as its programming language?',
+   opts:['A. React Native','B. Xamarin','C. Cordova','D. Flutter'],
+   ans:3, exp:'"Dart => Flutter" is stated in the applicable programming language extensions slide.'},
+  {id:21,type:'mcq',topic:'Languages',
+   q:'React Native uses which programming language?',
+   opts:['A. Dart','B. C#','C. JavaScript','D. HTML5'],
+   ans:2, exp:'"JavaScript => React Native."'},
+  {id:22,type:'mcq',topic:'Languages',
+   q:'Xamarin uses which programming language?',
+   opts:['A. Dart','B. JavaScript','C. Python','D. C#'],
+   ans:3, exp:'"C# => Xamarin."'},
+  {id:23,type:'mcq',topic:'Languages',
+   q:'Cordova is built using which languages?',
+   opts:['A. Dart and Flutter','B. HTML5 and JavaScript','C. C# and .NET','D. Swift and Objective-C'],
+   ans:1, exp:'"HTML5 and JavaScript => Cordova."'},
+  {id:24,type:'mcq',topic:'Extensions',
+   q:'What is the file extension for Android application packages?',
+   opts:['A. .ipa','B. .exe','C. .apk','D. .aab'],
+   ans:2, exp:'Android uses .apk (Android Package) as the application extension.'},
+  {id:25,type:'mcq',topic:'Extensions',
+   q:'What file extension is used for iOS applications?',
+   opts:['A. .apk','B. .ipa','C. .app','D. .pkg'],
+   ans:1, exp:'iOS uses .ipa as the applicable application extension.'},
+  {id:26,type:'mcq',topic:'Android',
+   q:'In Android, what does an Activity represent?',
+   opts:['A. A background service','B. A database connection','C. A single screen with a user interface','D. A network request'],
+   ans:2, exp:'"An activity represents a single screen in your app with an interface the user can interact with."'},
+  {id:27,type:'mcq',topic:'Android',
+   q:'What mechanism is used to start activities and communicate between Android components?',
+   opts:['A. Fragments','B. Services','C. Intents','D. Broadcasts'],
+   ans:2, exp:'"Each activity is started or activated with an intent."'},
+  {id:28,type:'mcq',topic:'Android',
+   q:'An Explicit Intent differs from an Implicit Intent because:',
+   opts:['A. It does not specify the target component','B. It declares only a general action to perform','C. It specifies the receiving activity using its fully qualified class name','D. It is used only for system-level operations'],
+   ans:2, exp:'"Explicit intent: You specify the receiving activity using the activity\'s fully qualified class name."'},
+  {id:29,type:'mcq',topic:'Android',
+   q:'When using an Implicit Intent, the developer:',
+   opts:['A. Must specify the exact class name of the target','B. Declares a general action, and the OS matches it to an appropriate component','C. Always specifies the package name','D. Can only start activities within the same app'],
+   ans:1, exp:'"Implicit intent: You declare a general action to perform, and the operating system matches your request."'},
+  {id:30,type:'mcq',topic:'Android',
+   q:'Which method is called to send an intent to start another activity?',
+   opts:['A. sendIntent()','B. launchActivity()','C. startActivity()','D. openActivity()'],
+   ans:2, exp:'"You build your own intent and call the startActivity() method to send the intent."'},
+  {id:31,type:'mcq',topic:'Lifecycle',
+   q:'Which Activity lifecycle callback is invoked when an activity is FIRST created?',
+   opts:['A. onStart()','B. onResume()','C. onRestart()','D. onCreate()'],
+   ans:3, exp:'onCreate() is the first callback — it initializes the activity.'},
+  {id:32,type:'mcq',topic:'Lifecycle',
+   q:'What state is an Activity in when it is partially visible to the user?',
+   opts:['A. Stopped','B. Destroyed','C. Paused','D. Resumed'],
+   ans:2, exp:'The lifecycle diagram shows "Paused (partially visible)" state.'},
+  {id:33,type:'mcq',topic:'Lifecycle',
+   q:'Which callback is triggered when an activity transitions from Stopped back to Started?',
+   opts:['A. onRestart()','B. onStart()','C. onCreate()','D. onResume()'],
+   ans:0, exp:'"onRestart()" transitions from Stopped to Started state.'},
+  {id:34,type:'mcq',topic:'Lifecycle',
+   q:'After onPause(), the Activity lifecycle may next call:',
+   opts:['A. onDestroy() directly','B. onStop()','C. onCreate()','D. onRestart()'],
+   ans:1, exp:'From Paused, the next state is onStop() which leads to Stopped (hidden).'},
+  {id:35,type:'mcq',topic:'Challenges',
+   q:'Which EMA challenge refers to deploying apps that do not solve the right business problem?',
+   opts:['A. Security','B. Slow deployment','C. Wrong apps','D. Bad user experience'],
+   ans:2, exp:'"Wrong apps" — sometimes companies deploy apps that don\'t provide the right solution for a business problem.'},
+  {id:36,type:'mcq',topic:'Challenges',
+   q:'Which mobile-specific limitation must EMA teams consider for user experience?',
+   opts:['A. Cloud costs','B. Screen size, touch inputs, processing power, battery life','C. Server latency only','D. Programming language choice'],
+   ans:1, exp:'UX teams must consider "screen size, touch inputs, processing power, battery life."'},
+  {id:37,type:'mcq',topic:'Challenges',
+   q:'The challenge of "Slow Deployment" in enterprise mobile apps means:',
+   opts:['A. Apps take years to develop','B. Mobile apps deal in days or weeks, unlike slow corporate cycles','C. Apps cannot be updated','D. Networks are too slow for deployment'],
+   ans:1, exp:'"The world of mobile application development deals in terms of days or weeks" unlike long corporate cycles.'},
+  {id:38,type:'mcq',topic:'Challenges',
+   q:'Which EMA challenge involves implementing a robust security layer to prevent cyber threats?',
+   opts:['A. Expertise and resources','B. No marketing','C. Security','D. Wrong apps'],
+   ans:2, exp:'The "Security" challenge requires enterprises to "implement a robust security layer in their mobile applications."'},
+  {id:39,type:'mcq',topic:'Challenges',
+   q:'Managing Big Data in enterprise mobile apps is challenging because:',
+   opts:['A. There is too little data','B. Mobile apps may be limited in size while enterprises are data-rich','C. Databases cannot run on mobile','D. Big Data requires only desktop apps'],
+   ans:1, exp:'"Enterprises are wealthy in data. This is why it can be challenging to manage Big Data effectively in a mobile application that may be limited in size."'},
+  {id:40,type:'mcq',topic:'Ecosystem',
+   q:'Which layer in the Enterprise Mobility Stack handles MDM and security policies?',
+   opts:['A. Device Layer','B. Application Layer','C. Backend Systems','D. Governance & Security Layer'],
+   ans:3, exp:'The Governance & Security Layer handles policies, compliance, and MDM.'},
+  {id:41,type:'mcq',topic:'Ecosystem',
+   q:'What does "Process Digitization" refer to in Enterprise Mobility in Digital Transformation?',
+   opts:['A. Converting paper processes to digital mobile-enabled workflows','B. Using printers for digital output','C. Writing code in digital format','D. Creating digital marketing content'],
+   ans:0, exp:'Process Digitization refers to converting manual/paper-based processes to digital, mobile-enabled workflows.'},
+  {id:42,type:'mcq',topic:'SDLC',
+   q:'Which phase of the Enterprise SDLC for Mobile focuses on identifying functional, non-functional, compliance, and scalability needs?',
+   opts:['A. Architecture Design','B. Testing & Validation','C. Requirements Engineering','D. Deployment & Monitoring'],
+   ans:2, exp:'Requirements Engineering covers functional, non-functional, compliance, and scalability requirements.'},
+  {id:43,type:'mcq',topic:'SDLC',
+   q:'In stakeholder mapping for enterprise mobile development, who is responsible for security policies?',
+   opts:['A. End Users','B. Compliance Team','C. Security Team','D. Business Owner'],
+   ans:2, exp:'The Security Team is responsible for security policies in stakeholder mapping.'},
+  {id:44,type:'mcq',topic:'Agile',
+   q:'SAFe Agile is primarily tailored for:',
+   opts:['A. Small startups','B. Individual freelance developers','C. Large-scale enterprise projects','D. Open-source communities'],
+   ans:2, exp:'"SAFe: Tailored for large-scale enterprise projects."'},
+  {id:45,type:'mcq',topic:'Agile',
+   q:'How does Agile differ from SAFe in terms of organizational structure?',
+   opts:['A. Agile introduces structured roles; SAFe uses self-organized teams','B. Agile emphasizes self-organized teams; SAFe introduces structure and roles','C. Both have identical structures','D. SAFe has no structure'],
+   ans:1, exp:'"SAFe: Introduces structure and roles. Agile: Emphasizes self-organized teams."'},
+  {id:46,type:'mcq',topic:'Architecture',
+   q:'Which enterprise architecture pattern emphasizes service reuse, abstraction, and contracts via an Enterprise Service Bus?',
+   opts:['A. 3-Tier Architecture','B. Microservices Architecture','C. Service-Oriented Architecture (SOA)','D. Cloud-Native Architecture'],
+   ans:2, exp:'SOA focuses on "service abstraction, loose coupling, and the creation of reusable services."'},
+  {id:47,type:'mcq',topic:'Architecture',
+   q:'Which architecture uses API Gateways, Service Registries, and containerized services for independent scaling?',
+   opts:['A. 3-Tier','B. SOA','C. Offline-First','D. Microservices'],
+   ans:3, exp:'Microservices Architecture utilises "API Gateways, Service Registries, and containerised services to allow for independent scaling."'},
+  {id:48,type:'mcq',topic:'Architecture',
+   q:'The Offline-First Architecture ensures functionality without connectivity using:',
+   opts:['A. Kubernetes and auto-scaling','B. Local storage, sync engines, and conflict resolution strategies','C. API gateways and service registries','D. ESB and service contracts'],
+   ans:1, exp:'Offline-First uses "local storage, sync engines, and robust conflict resolution strategies."'},
+  {id:49,type:'mcq',topic:'Architecture',
+   q:'Cloud-Native Architecture leverages all EXCEPT:',
+   opts:['A. Kubernetes','B. Auto-scaling','C. Enterprise Service Bus','D. Serverless computing'],
+   ans:2, exp:'Cloud-Native uses Kubernetes, auto-scaling, observability, and serverless — NOT ESB (that is SOA).'},
+  {id:50,type:'mcq',topic:'UX',
+   q:'Which enterprise UX principle aims to reduce the mental effort required from users?',
+   opts:['A. Task Efficiency','B. Role-Based Interfaces','C. Minimal Cognitive Load','D. Error Prevention'],
+   ans:2, exp:'"Minimal Cognitive Load" is listed as an Enterprise UX Principle.'},
+  {id:51,type:'mcq',topic:'AppSpace',
+   q:'According to the Mobile Application Space slide, approximately what percentage of the 5.1 million apps were Android apps?',
+   opts:['A. 43%','B. 57%','C. 70%','D. 30%'],
+   ans:1, exp:'"57% of the 5.1 million apps, 2.9m were android apps."'},
+  {id:52,type:'mcq',topic:'AppSpace',
+   q:'How many iOS apps made up the 5.1 million total apps shown in the Mobile Application Space?',
+   opts:['A. 1.5 million','B. 2.9 million','C. 2.6 million','D. 3.5 million'],
+   ans:2, exp:'"43% of the 5.1 million apps, 2.6m were ios apps."'},
+  {id:53,type:'mcq',topic:'Frameworks',
+   q:'According to Statista (2019-2021) data, which cross-platform framework consistently had the highest developer popularity?',
+   opts:['A. Cordova','B. Ionic','C. Flutter','D. React Native'],
+   ans:2, exp:'Flutter reached 42% in 2020/2021 making it consistently at the top alongside React Native.'},
+  {id:54,type:'mcq',topic:'KPI',
+   q:'Which EMA KPI measures the ratio of automated processes to total processes?',
+   opts:['A. Adoption Rate','B. ROI','C. Task Completion Time','D. Process Automation Ratio'],
+   ans:3, exp:'"Process Automation Ratio" is listed as an Enterprise KPI.'},
+  {id:55,type:'mcq',topic:'Types',
+   q:'Which of the following is a common enterprise application type for financial operations?',
+   opts:['A. 3D product catalog','B. Patient care app','C. Automated billing systems','D. AR gaming app'],
+   ans:2, exp:'"Automated billing systems" is listed as a common enterprise application type.'},
+  {id:56,type:'mcq',topic:'Types',
+   q:'ERP stands for:',
+   opts:['A. Enterprise Resource Planning','B. Enhanced Requirement Processing','C. Enterprise Runtime Protocol','D. Extended Resource Platform'],
+   ans:0, exp:'"Enterprise Resource Planning (ERP)" is listed as a common enterprise application type.'},
+  {id:57,type:'mcq',topic:'Types',
+   q:'CRM stands for:',
+   opts:['A. Centralized Resource Management','B. Customer Relationship Management','C. Corporate Runtime Module','D. Cloud Resource Mapping'],
+   ans:1, exp:'"Customer Relationship Management (CRM)" is a listed enterprise application type.'},
+  {id:58,type:'mcq',topic:'Industry',
+   q:'In the healthcare industry, which of these is an example of an industry-specific enterprise application?',
+   opts:['A. Tariff plan calculator','B. Process automation tools','C. Patient records tracking system','D. 3D product catalog'],
+   ans:2, exp:'Healthcare examples include "Patient records tracking system, Patient care app, Mobile CRM."'},
+  {id:59,type:'mcq',topic:'Industry',
+   q:'Which industry uses "electronic signature contract systems" and "tariff plan calculators" as enterprise apps?',
+   opts:['A. Healthcare','B. Retail','C. Manufacturing','D. Telecom'],
+   ans:3, exp:'Telecom examples: "Electronic signature contract system" and "Tariff plan calculators."'},
+  {id:60,type:'mcq',topic:'UX',
+   q:'In Executive Dashboard Design for enterprise mobile, what is "Visual Encoding"?',
+   opts:['A. Encrypting visual data for security','B. Using visual properties (color, shape, size) to represent data meaningfully','C. Converting images to binary','D. Writing CSS for dashboards'],
+   ans:1, exp:'Visual Encoding refers to using visual properties to represent data dimensions in dashboard design.'},
+
+  // ── TRUE/FALSE (20) ──
+  {id:61,type:'tf',topic:'Intro',
+   q:'Enterprise applications (EAs) are designed to operate in corporate environments such as businesses or governments.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. "An enterprise application (EA) is a large software system platform designed to operate in a corporate environment such as business or government."'},
+  {id:62,type:'tf',topic:'EMA',
+   q:'EMAs only support external customer-facing interactions and do NOT support internal business processes.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. "EMAs support users in their core business processes" — they support both internal and external interactions.'},
+  {id:63,type:'tf',topic:'AppTypes',
+   q:'A native application is compiled to machine code and executed directly by the platform.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. "A native app is compiled to the machine code and executed by the platform directly."'},
+  {id:64,type:'tf',topic:'AppTypes',
+   q:'Developing native apps is simple, inexpensive, and requires minimal programming skills.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. "Developing native apps requires good programming skills; they are costly and time consuming."'},
+  {id:65,type:'tf',topic:'Android',
+   q:'An activity in Android can represent multiple screens simultaneously.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. "An activity represents a SINGLE screen in your app with an interface the user can interact with."'},
+  {id:66,type:'tf',topic:'Android',
+   q:'When an Android app is first launched from the home screen, the OS runtime sends an intent to start the main activity.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. "When your app is first started from the device home screen, the OS runtime sends an intent to your app to start your app\'s main activity."'},
+  {id:67,type:'tf',topic:'Android',
+   q:'An Explicit Intent specifies the target component using a general action description.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. Explicit intent specifies the fully qualified class name. Implicit intent uses general action descriptions.'},
+  {id:68,type:'tf',topic:'Lifecycle',
+   q:'The onDestroy() callback is called when an activity transitions from Started to Stopped.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. onStop() moves from Paused to Stopped. onDestroy() comes after Stopped to permanently destroy the activity.'},
+  {id:69,type:'tf',topic:'Languages',
+   q:'Flutter uses JavaScript as its primary programming language.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. Flutter uses Dart as its programming language ("Dart => Flutter").'},
+  {id:70,type:'tf',topic:'Languages',
+   q:'Swift is used for iOS application development.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. Swift is listed as a popular mobile programming language for iOS.'},
+  {id:71,type:'tf',topic:'Extensions',
+   q:'The .ipa file extension is used for Android applications.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. .ipa is for iOS. Android uses .apk.'},
+  {id:72,type:'tf',topic:'Challenges',
+   q:'Involving end users in the design process is important to ensure the enterprise mobile app addresses their actual pain points.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. "It\'s of the utmost importance to involve end users in the design process to ensure the enterprise mobile app helps alleviate their pain points."'},
+  {id:73,type:'tf',topic:'Architecture',
+   q:'Cloud-Native Architecture relies on Kubernetes, auto-scaling, observability, and serverless computing.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. These are directly listed as components of Cloud-Native Architecture.'},
+  {id:74,type:'tf',topic:'Architecture',
+   q:'Microservices Architecture uses a monolithic codebase where all services share the same database.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. Microservices uses independent, containerized services — each typically owns its domain and data.'},
+  {id:75,type:'tf',topic:'Agile',
+   q:'SAFe Agile is best suited for small and medium-sized projects with self-organized teams.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. SAFe is "tailored for large-scale enterprise projects." Small/medium projects suit regular Agile.'},
+  {id:76,type:'tf',topic:'KPI',
+   q:'Adoption Rate is listed as an Enterprise KPI for measuring EMA success.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. Adoption Rate is listed among Enterprise KPIs.'},
+  {id:77,type:'tf',topic:'AppSpace',
+   q:'According to the Mobile Application Space data, Android apps represent only 25% of total apps.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. Android apps represent 57% (2.9 million out of 5.1 million).'},
+  {id:78,type:'tf',topic:'Challenges',
+   q:'The "No Marketing" challenge means enterprises are spending too much on advertising their apps.',
+   opts:['True','False'],
+   ans:1, exp:'FALSE. "No Marketing" means enterprises FORGET about promoting their apps internally — the opposite problem.'},
+  {id:79,type:'tf',topic:'UX',
+   q:'Enterprise UX should prioritize role-based interfaces to match different user responsibilities.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. "Role-Based Interfaces" is listed as an Enterprise UX Principle.'},
+  {id:80,type:'tf',topic:'Taxonomy',
+   q:'M-information provides timetables, job vacancies, weather conditions, and tourist information to mobile users.',
+   opts:['True','False'],
+   ans:0, exp:'TRUE. M-information "provides information sought by the mobile user, such as timetables, job vacancies, weather conditions, and tourist information."'},
+
+  // ── SCENARIO (20) ──
+  {id:81,type:'scenario',topic:'Scenario',
+   q:'🏥 A hospital wants to build an app for nurses to update patient records in real-time from tablets on the ward, even when WiFi is spotty. Which architecture pattern is MOST appropriate?',
+   opts:['A. Cloud-Native with Kubernetes only','B. Offline-First Architecture with sync engine and conflict resolution','C. SOA with Enterprise Service Bus','D. 3-Tier Architecture with web-only access'],
+   ans:1, exp:'Offline-First ensures the app works without connectivity using local storage and syncs when network is restored — ideal for healthcare field use.'},
+  {id:82,type:'scenario',topic:'Scenario',
+   q:'📱 A developer needs to open the device camera from within their Android app without knowing if the user has a specific camera app installed. Which intent type should they use?',
+   opts:['A. Explicit Intent targeting camera class','B. Broadcast Intent','C. Implicit Intent declaring a photo capture action','D. Service Intent'],
+   ans:2, exp:'An Implicit Intent declares a general action (capture image) and the OS matches it to the installed camera app.'},
+  {id:83,type:'scenario',topic:'Scenario',
+   q:'🏢 A large bank wants to integrate 15 different legacy systems (HR, billing, CRM, ERP) so they can share data through a centralized bus. Which architecture fits best?',
+   opts:['A. Microservices with API Gateway','B. Offline-First Architecture','C. Service-Oriented Architecture with Enterprise Service Bus','D. Big Data Integration only'],
+   ans:2, exp:'SOA with an ESB is designed for large enterprise integration of heterogeneous legacy systems with service reuse.'},
+  {id:84,type:'scenario',topic:'Scenario',
+   q:'🚀 A startup\'s enterprise app suddenly experiences 10x traffic during a product launch. They need the backend to scale automatically without manual intervention. Which architecture enables this?',
+   opts:['A. 3-Tier Architecture','B. Cloud-Native with auto-scaling and Kubernetes','C. Offline-First Architecture','D. SOA with ESB'],
+   ans:1, exp:'Cloud-Native Architecture with Kubernetes and auto-scaling handles elastic demand automatically.'},
+  {id:85,type:'scenario',topic:'Scenario',
+   q:'🛒 A retail company wants to build a cross-platform mobile catalog app quickly using web technologies their team already knows. Which framework is MOST appropriate?',
+   opts:['A. Native Android (Java)','B. Native iOS (Swift)','C. Cordova (HTML5 + JavaScript)','D. Machine Code compilation'],
+   ans:2, exp:'Cordova uses HTML5 and JavaScript to build cross-platform apps — ideal for teams with web skills.'},
+  {id:86,type:'scenario',topic:'Scenario',
+   q:'📊 A CEO needs a mobile dashboard showing live sales KPIs. The design team must choose which UX principle to prioritize to help the CEO make quick decisions without information overload.',
+   opts:['A. Maximize data density with all available metrics','B. Minimal Cognitive Load with KPI Emphasis','C. Complex role-based workflows','D. Manual data entry forms'],
+   ans:1, exp:'"Minimal Cognitive Load" and "KPI Emphasis" from Executive Dashboard Design ensure quick, clear decision-making.'},
+  {id:87,type:'scenario',topic:'Scenario',
+   q:'🔐 A fintech company reports daily cyberattacks targeting their mobile app. What challenge category does this represent, and what must they implement?',
+   opts:['A. Wrong Apps — replace the app','B. No Marketing — advertise security features','C. Security — implement a robust security layer','D. Slow Deployment — deploy faster'],
+   ans:2, exp:'This is the "Security" challenge: enterprises must "implement a robust security layer" to prevent breaches.'},
+  {id:88,type:'scenario',topic:'Scenario',
+   q:'📦 A logistics company deploys an enterprise field app, but employees refuse to use it. Investigation reveals they were never informed about its benefits. Which challenge does this represent?',
+   opts:['A. Security','B. Bad User Experience','C. No Marketing (internal evangelization)','D. Slow Deployment'],
+   ans:2, exp:'"No Marketing" — enterprises forget about evangelizing their EMA. Users must be made aware of benefits.'},
+  {id:89,type:'scenario',topic:'Scenario',
+   q:'🏭 A manufacturing company needs an app for real-time equipment monitoring with IoT sensor data streaming. Which architecture component is MOST critical?',
+   opts:['A. Offline-First local storage','B. Big Data Integration with real-time streaming and event-driven systems','C. Static 3-Tier web application','D. ESB-only SOA'],
+   ans:1, exp:'Big Data Integration with Real-Time Streaming and Event-Driven Systems handles high-volume IoT sensor data.'},
+  {id:90,type:'scenario',topic:'Scenario',
+   q:'👩‍💼 An enterprise wants to deploy an app where managers see financial summaries and field workers see task lists — same app, different views. Which UX principle addresses this?',
+   opts:['A. Minimal Cognitive Load','B. Error Prevention','C. Role-Based Interfaces','D. Task Efficiency'],
+   ans:2, exp:'"Role-Based Interfaces" ensures different users see interfaces tailored to their specific responsibilities.'},
+  {id:91,type:'scenario',topic:'Scenario',
+   q:'⚡ An e-commerce platform built on microservices notices that only the payment service is under heavy load during checkout. They want to scale ONLY that service. Is this possible, and why?',
+   opts:['A. No — all services must scale together in microservices','B. Yes — microservices support independent scaling per service','C. Yes — but only using SOA patterns','D. No — scaling requires a monolith'],
+   ans:1, exp:'Microservices Architecture allows "independent scaling" — each service scales independently based on its own load.'},
+  {id:92,type:'scenario',topic:'Scenario',
+   q:'📱 A developer notices their Android activity is showing a dialog box partially covering the screen. The underlying activity is still visible but not interactive. What lifecycle state is the underlying activity in?',
+   opts:['A. Resumed','B. Stopped','C. Destroyed','D. Paused'],
+   ans:3, exp:'"Paused (partially visible)" — the activity is partially visible when another activity partially covers it.'},
+  {id:93,type:'scenario',topic:'Scenario',
+   q:'🎯 A project manager must choose between Agile and SAFe for coordinating 8 teams across 3 countries building an enterprise banking app. Which methodology fits best?',
+   opts:['A. Standard Agile — it is more flexible','B. SAFe — tailored for large-scale enterprise projects with coordinated releases','C. Waterfall only','D. No methodology needed'],
+   ans:1, exp:'SAFe is "tailored for large-scale enterprise projects" with "structured communication plans for larger teams."'},
+  {id:94,type:'scenario',topic:'Scenario',
+   q:'🌐 A telecom company wants its mobile app to access customer CRM data, billing APIs, and network status from different backend systems. What EMA framework layer connects these?',
+   opts:['A. Presentation Layer','B. Middleware and binding layer','C. Communications layer','D. Information layer'],
+   ans:1, exp:'The Middleware and binding layer handles service frameworks that connect the app to various backend systems.'},
+  {id:95,type:'scenario',topic:'Scenario',
+   q:'📋 A company built an expense-tracking EMA, but employees report it\'s confusing and makes simple tasks take 10 steps. Which UX principle was violated?',
+   opts:['A. Role-Based Interfaces','B. Error Prevention','C. Task Efficiency','D. Data Hierarchy'],
+   ans:2, exp:'"Task Efficiency" — enterprise UX must ensure common tasks are completed in minimal steps.'},
+  {id:96,type:'scenario',topic:'Scenario',
+   q:'🔄 An Android app needs to send the user\'s name from Activity A to Activity B. What mechanism should the developer use?',
+   opts:['A. A shared global variable','B. An Intent with extras containing the data','C. A REST API call','D. A database query'],
+   ans:1, exp:'Intents carry data (extras) between activities in Android. You build an intent and call startActivity() with the data.'},
+  {id:97,type:'scenario',topic:'Scenario',
+   q:'🏥 A hospital\'s mobile app team gets requirements that change every two weeks due to new medical regulations. Which development methodology best handles this?',
+   opts:['A. Waterfall with fixed phases','B. Big Bang development','C. Agile with iterative planning and short cycles','D. Publish once and never update'],
+   ans:2, exp:'Agile is "highly flexible and adaptive" with "iterative planning with short cycles" — ideal for frequent requirement changes.'},
+  {id:98,type:'scenario',topic:'Scenario',
+   q:'💰 A banking EMA collects massive amounts of transaction logs and needs both real-time fraud alerts AND historical reporting. Which architecture component handles this?',
+   opts:['A. 3-Tier Architecture\'s Data Layer only','B. Big Data Integration with real-time streaming and analytics APIs','C. Offline-First local storage','D. 3-Tier Presentation Layer'],
+   ans:1, exp:'Big Data Integration handles "real-time streaming, analytics APIs, and event-driven systems" for both live and historical analytics.'},
+  {id:99,type:'scenario',topic:'Scenario',
+   q:'🔧 A software team is deciding whether to build the company\'s new internal workflow app as Native or Hybrid. The priority is MAXIMUM device feature access and performance. What should they choose?',
+   opts:['A. Hybrid App (HTML5 + Device API + Plugins)','B. Web App (HTML5 only)','C. Native App (compiled machine code with direct Device API access)','D. Cordova web wrapper'],
+   ans:2, exp:'"Native apps can take advantage of device-specific hardware and software" — best for maximum device access and performance.'},
+  {id:100,type:'scenario',topic:'Scenario',
+   q:'📊 An enterprise sets a goal: within 6 months of app launch, 80% of sales staff should actively use the mobile CRM daily. Which Enterprise KPI are they tracking?',
+   opts:['A. ROI','B. Security Incidents','C. Process Automation Ratio','D. Adoption Rate'],
+   ans:3, exp:'"Adoption Rate" measures how many target users are actively using the enterprise mobile app.'},
+];
+
+let correct = 0, wrong = 0, answered = 0;
+const total = questions.length;
+let currentFilter = 'all';
+
+function buildCards(filtered) {
+  const grid = document.getElementById('quizGrid');
+  grid.innerHTML = '';
+  filtered.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'qcard';
+    card.id = 'card-' + q.id;
+    card.style.animationDelay = (i * 0.025) + 's';
+    card.dataset.type = q.type;
+    card.dataset.answered = 'no';
+
+    const typeLabel = {mcq:'MCQ',tf:'True / False',scenario:'Scenario'}[q.type];
+    const badgeClass = {mcq:'badge-mcq',tf:'badge-tf',scenario:'badge-scenario'}[q.type];
+
+    const opts = q.opts.map((opt, j) => {
+      const letter = q.type === 'tf' ? (j===0?'T':'F') : String.fromCharCode(65+j);
+      return `<button class="opt-btn" id="opt-${q.id}-${j}" onclick="answer(${q.id},${j})">
+        <span class="opt-letter">${letter}</span>
+        <span>${opt}</span>
+      </button>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="qcard-header">
+        <div class="q-num">${q.id}</div>
+        <div class="q-meta">
+          <span class="q-type-badge ${badgeClass}">${typeLabel} · ${q.topic}</span>
+          <div class="q-text">${q.q}</div>
+        </div>
+      </div>
+      <div class="options" id="opts-${q.id}">${opts}</div>
+      <div class="feedback" id="fb-${q.id}"></div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function answer(qid, chosen) {
+  const q = questions.find(x => x.id === qid);
+  const card = document.getElementById('card-' + qid);
+  if (card.dataset.answered === 'yes') return;
+  card.dataset.answered = 'yes';
+
+  const opts = document.querySelectorAll(`[id^="opt-${qid}-"]`);
+  opts.forEach(btn => btn.disabled = true);
+
+  const isCorrect = chosen === q.ans;
+
+  opts.forEach((btn, i) => {
+    if (i === q.ans) btn.classList.add('correct');
+    else if (i === chosen && !isCorrect) btn.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('fb-' + qid);
+  fb.textContent = (isCorrect ? '✓ Correct! ' : '✗ Incorrect. ') + q.exp;
+  fb.className = 'feedback show ' + (isCorrect ? 'correct' : 'wrong');
+
+  card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+  answered++;
+  if (isCorrect) correct++; else wrong++;
+  updateScore();
+}
+
+function updateScore() {
+  document.getElementById('scCorrect').textContent = correct;
+  document.getElementById('scWrong').textContent = wrong;
+  document.getElementById('scAnswered').textContent = answered + ' / ' + total;
+  document.getElementById('progressFill').style.width = (answered / total * 100) + '%';
+}
+
+function filterQ(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = type === 'all' ? questions : questions.filter(q => q.type === type);
+  buildCards(filtered);
+}
+
+function resetAll() {
+  correct = 0; wrong = 0; answered = 0;
+  updateScore();
+  const filtered = currentFilter === 'all' ? questions : questions.filter(q => q.type === currentFilter);
+  buildCards(filtered);
+}
+
+// Init
+buildCards(questions);
+</script>
+</body>
+</html>
